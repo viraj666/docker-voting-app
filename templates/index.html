@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Metadata and page setup -->
+  <meta charset="UTF-8">
+  <title>Voting App</title>
+
+  <!-- Import Google Font for modern typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== Global Page Styling ===== */
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh; /* full viewport height */
+      display: flex; /* center container horizontally & vertically */
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', Arial, sans-serif;
+      background: linear-gradient(to right, #f9d423, #ff4e50); /* vibrant gradient background */
+    }
+
+    /* ===== Main Container Styling ===== */
+    .container {
+      text-align: center;
+      background: white; /* white card background */
+      padding: 30px 100px; /* inner spacing */
+      border-radius: 12px; /* rounded corners */
+      box-shadow: 0 6px 15px rgba(0,0,0,0.2); /* subtle shadow */
+      animation: fadeIn 0.8s ease-in-out; /* entry animation */
+      width: 60%; /* responsive width */
+      max-width: 300px; /* cap size on large screens */
+      margin: auto;
+    }
+
+    /* ===== Heading Styling ===== */
+    h2 {
+      color: #333;
+      font-size: 28px;
+      margin-bottom: 20px;
+      text-shadow: 1px 1px #ccc; /* subtle shadow for depth */
+    }
+
+    /* ===== Party Block Styling ===== */
+    .party {
+      display: flex; /* logo + button side by side */
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      margin: 15px 0;
+      background: #fafafa;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      transition: transform 0.2s ease;
+    }
+    .party:hover {
+      transform: scale(1.03); /* hover zoom effect */
+    }
+
+    /* ===== Party Logo Styling ===== */
+    img {
+      margin-right: 10px;
+      width: 50px;
+      height: 50px;
+      background: transparent;
+      padding: 0;
+    }
+
+    /* ===== Party Button Styling ===== */
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin-left: 10px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      transition: all 0.2s ease-in-out;
+      white-space: nowrap; /* prevent text wrapping */
+    }
+    button:hover {
+      opacity: 0.9;
+      transform: scale(1.05); /* hover animation */
+    }
+
+    /* ===== Individual Party Colors ===== */
+    #button.bjp { background-color: #ff9933; }       /* BJP - saffron */
+   # button.congress { background-color: #138808; } /* Congress - green */
+   # button.shiv { background-color: #ff6600; }     /* Shiv Sena - orange */
+   # button.cpi { background-color: #cc0000; }      /* CPI/CPM - red */
+   # button.tdp { background-color: #f9c802; }      /* TDP - yellow */
+
+    /* ===== Toast Notification Styling ===== */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #ffe066;
+      color: #333;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 16px;
+      display: none; /* hidden by default */
+      z-index: 9999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: all 0.5s ease;
+    }
+    #toast.show {
+      display: block;
+      opacity: 1;
+      bottom: 50px; /* slide up effect */
+    }
+
+    /* ===== Fade-in Animation for Container ===== */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main voting container -->
+  <div class="container">
+    <h2>🗳️ Voting App</h2>
+    <!-- Dynamic party blocks will be injected here by vote.js -->
+    <div id="party-container"></div>
+  </div>
+
+  <!-- Toast notification (appears after voting) -->
+  <div id="toast" aria-live="polite">Vote recorded!</div>
+
+  <!-- Confetti library for celebration effect -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- External vote.js script handles voting logic -->
+  <script src="{{ url_for('static', filename='vote.js') }}"></script>
+</body>
+</html>

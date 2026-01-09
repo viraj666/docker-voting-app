@@ -1,0 +1,86 @@
+version: "3.9"   # Use the latest Compose file format
+
+services:
+  # ---------------- Voting App (Frontend) ----------------
+  web:
+    build: .   # Build image from Dockerfile in current directory
+    container_name: voting-app
+    ports:
+      - "5000:5000"   # Map host port 5000 -> container port 5000
+    depends_on:
+      db:
+        condition: service_healthy   # Wait until Postgres is healthy
+      redis:
+        condition: service_healthy   # Wait until Redis is healthy
+    environment:
+      # Database connection string (service name 'db' instead of localhost)
+      - SQLALCHEMY_DATABASE_URI=postgresql://myuser:mypass@db:5432/votesdb
+      # Redis connection details (service name 'redis')
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # Admin credentials (can be overridden via .env file)
+      - ADMIN_USER=admin
+      - ADMIN_PASS=admin
+      # Flask app entry point
+      - FLASK_APP=app.py
+    volumes:
+      # Persist logs outside container
+      - ./logs:/opt/voting-app/logs
+      # Mount static assets (CSS, JS, images)
+      - ./static:/opt/voting-app/static
+      # Mount templates (HTML files for Jinja2)
+      - ./templates:/opt/voting-app/templates
+    command: flask run --host=0.0.0.0 --port=5000   # Run Flask server inside container
+
+  # ---------------- Results App (Admin Dashboard) ----------------
+  results:
+    build: .   # Uses same Dockerfile as voting app
+    container_name: results-app
+    ports:
+      - "5001:5000"   # Map host port 5001 -> container port 5000
+    depends_on:
+      db:
+        condition: service_healthy   # Wait until Postgres is healthy
+    environment:
+      - SQLALCHEMY_DATABASE_URI=postgresql://myuser:mypass@db:5432/votesdb
+      - ADMIN_USER=admin
+      - ADMIN_PASS=admin
+      - FLASK_APP=results_app.py
+    volumes:
+      - ./logs:/opt/voting-app/logs
+      - ./templates:/opt/voting-app/templates
+    command: flask run --host=0.0.0.0 --port=5000   # Run Flask server inside container
+
+  # ---------------- Database (Postgres) ----------------
+  db:
+    image: postgres:15   # Use official Postgres 15 image
+    container_name: voting-db
+    environment:
+      POSTGRES_USER: myuser       # Database username
+      POSTGRES_PASSWORD: mypass   # Database password
+      POSTGRES_DB: votesdb        # Database name
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # Persist DB data outside container
+    healthcheck:
+      # Check if Postgres is ready to accept connections
+      test: ["CMD-SHELL", "pg_isready -U myuser -d votesdb"]
+      interval: 10s   # Run check every 10 seconds
+      timeout: 5s     # Fail if check takes longer than 5 seconds
+      retries: 5      # Retry up to 5 times before marking unhealthy
+
+  # ---------------- Cache (Redis) ----------------
+  redis:
+    image: redis:7   # Use official Redis 7 image
+    container_name: voting-redis
+    ports:
+      - "6379:6379"   # Expose Redis for debugging (optional)
+    healthcheck:
+      # Check if Redis responds to PING
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# ---------------- Named Volumes ----------------
+volumes:
+  pgdata:   # Stores Postgres data persistently

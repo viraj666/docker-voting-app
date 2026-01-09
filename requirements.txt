@@ -1,0 +1,5 @@
+flask
+redis
+gunicorn
+Flask-SQLAlchemy
+psycopg2-binary

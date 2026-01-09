@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Datewise Results</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      font-family: Arial, sans-serif;
+      background-color: #f2f2f2;
+    }
+    .container {
+      text-align: left;
+      background: white;
+      padding: 30px 60px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      margin-top: 40px;
+      width: 600px;
+    }
+    h2 {
+      text-align: center;
+    }
+    h3 {
+      margin-top: 20px;
+      color: #333;
+    }
+    .result-line {
+      margin: 5px 0;
+      font-size: 16px;
+    }
+    .no-data {
+      font-style: italic;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Datewise Results</h2>
+    <div id="results-container">
+      <p>Loading results...</p>
+    </div>
+  </div>
+
+  <script>
+    function loadResults() {
+      fetch("/results-data")
+        .then(response => response.json())
+        .then(data => {
+          console.log("Fetched data:", data); // ✅ Debug log
+
+          const container = document.getElementById("results-container");
+          container.innerHTML = ""; // Clear old content
+
+          const dates = Object.keys(data);
+          if (dates.length === 0) {
+            const noData = document.createElement("p");
+            noData.className = "no-data";
+            noData.textContent = "No votes recorded yet.";
+            container.appendChild(noData);
+            return;
+          }
+
+          for (const date of dates) {
+            const dateHeader = document.createElement("h3");
+            dateHeader.textContent = date;
+            container.appendChild(dateHeader);
+
+            const parties = data[date];
+            for (const party in parties) {
+              const count = parties[party];
+              const line = document.createElement("p");
+              line.className = "result-line";
+              line.textContent = `${party}: ${count} votes`;
+              container.appendChild(line);
+            }
+          }
+        })
+        .catch(error => {
+          console.error("Failed to load results:", error);
+          document.getElementById("results-container").textContent = "Error loading results.";
+        });
+    }
+
+    // Load results on page load
+    window.addEventListener("DOMContentLoaded", loadResults);
+
+    // Auto-refresh every 5 seconds
+    setInterval(loadResults, 5000);
+  </script>
+</body>
+</html>

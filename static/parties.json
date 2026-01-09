@@ -1,0 +1,44 @@
+[
+  {
+    "name": "BJP",
+    "class": "bjp",
+    "image": "bjp.png",
+    "color": "orange"
+  },
+  {
+    "name": "Congress",
+    "class": "congress",
+    "image": "congress.png",
+    "color": "green"
+  },
+  {
+    "name": "Shiv Sena",
+    "class": "shiv",
+    "image": "sivasena.png",
+    "color": "orange"
+  },
+  {
+    "name": "CPI/CPM",
+    "class": "cpi",
+    "image": "CPIM.png",
+    "color": "red"
+  },
+  {
+    "name": "TDP",
+    "class": "tdp",
+    "image": "tdp.png",
+    "color": "#f9c802"
+  },
+  {
+    "name": "JanaSena",
+    "class": "janasena",
+    "image": "janasena.png",
+    "color": "red"
+  },
+  {
+    "name": "YSR Congress",
+    "class": "ysrcongress",
+    "image": "YSR.png",
+    "color": "blue"
+  }
+]
