@@ -32,6 +32,10 @@ class Vote(db.Model):
     user_id = db.Column(db.String(100), nullable=False)   # User identifier
     party = db.Column(db.String(50), nullable=False)      # Party chosen
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)  # When vote was cast
+    # Voter details (kept in sync with the Vote model in app.py)
+    voter_name = db.Column(db.String(100))
+    age = db.Column(db.Integer)
+    locality = db.Column(db.String(100))
 
 # Option A: Ensure tables are created at app startup
 with results_app.app_context():

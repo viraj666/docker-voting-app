@@ -45,6 +45,7 @@ function loadParties() {
     .then(response => response.json())
     .then(parties => {
       const container = document.getElementById("party-container");
+      if (!container) return; // visitor has already voted; no buttons shown
       container.innerHTML = "";
 
       parties.forEach(party => {
@@ -92,8 +93,54 @@ function loadParties() {
     .catch(err => console.error("Failed to load parties:", err));
 }
 
+// ===== Voter Details: check the form before a vote is sent =====
+function readVoterDetails() {
+  const form = document.getElementById("voter-form");
+  const name = document.getElementById("voter-name");
+  const age = document.getElementById("voter-age");
+  const locality = document.getElementById("voter-locality");
+
+  const fields = [
+    [name, "Please enter your name."],
+    [age, `Please enter a valid age (${age.min} or older).`],
+    [locality, "Please enter your locality."]
+  ];
+  for (const [field, message] of fields) {
+    field.value = field.value.trim();
+    if (!field.checkValidity()) {
+      showToast(message);
+      field.focus();
+      return null;
+    }
+  }
+  return { name: name.value, age: age.value, locality: locality.value };
+}
+
+// ===== Enable / disable every party button =====
+function setButtonsDisabled(disabled) {
+  document.querySelectorAll("#party-container button")
+    .forEach(b => { b.disabled = disabled; });
+}
+
+// ===== After a successful (or repeat) vote, replace the form with a message =====
+function showVotedMessage(text) {
+  const area = document.getElementById("voting-area");
+  if (area) {
+    area.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "voted-msg";
+    p.textContent = text;
+    area.appendChild(p);
+  }
+}
+
 // ===== Handle Vote Submission =====
 function castVote(party, button, detectedColor, fallbackColor) {
+  const voter = readVoterDetails();
+  if (!voter) return; // form incomplete; message already shown
+
+  if (!confirm(`Cast your vote for ${party}? You can vote only once.`)) return;
+
   // Choose color priority: detected → CSS → fallback → grey
   let color = detectedColor;
   if (!color) {
@@ -102,26 +149,41 @@ function castVote(party, button, detectedColor, fallbackColor) {
     color = cssColor || normalizeColor(fallbackColor) || "#cccccc";
   }
 
+  // Block double clicks while the vote is being sent
+  setButtonsDisabled(true);
+
+  const body = new URLSearchParams({
+    party: party,
+    name: voter.name,
+    age: voter.age,
+    locality: voter.locality
+  });
+
   fetch("/vote", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: "party=" + encodeURIComponent(party)
+    body: body.toString()
   })
     .then(response =>
       // fetch() does not treat 4xx/5xx as failures, so check the status here
-      response.json().catch(() => ({})).then(data => ({ ok: response.ok, data }))
+      response.json().catch(() => ({})).then(data => ({ status: response.status, ok: response.ok, data }))
     )
-    .then(({ ok, data }) => {
+    .then(({ status, ok, data }) => {
       if (ok) {
         showToast("Vote recorded!");
         launchConfetti(color);
+        showVotedMessage(`Thank you, ${voter.name}! Your vote for ${party} has been recorded.`);
+      } else if (status === 409) {
+        showVotedMessage(data.error || "You have already voted. Thank you!");
       } else {
         showToast(data.error || "Vote failed. Please try again.");
+        setButtonsDisabled(false);
       }
     })
     .catch(error => {
       console.error("Error recording vote:", error);
       showToast("Vote failed. Please check your connection.");
+      setButtonsDisabled(false);
     });
 }
 

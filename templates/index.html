@@ -92,6 +92,50 @@
    # button.cpi { background-color: #cc0000; }      /* CPI/CPM - red */
    # button.tdp { background-color: #f9c802; }      /* TDP - yellow */
 
+    /* ===== Voter Details Form ===== */
+    .subtitle {
+      color: #555;
+      margin: 0 0 12px;
+    }
+    #voter-form {
+      text-align: left;
+      margin-bottom: 10px;
+    }
+    #voter-form label {
+      display: block;
+      font-size: 14px;
+      color: #444;
+      margin: 8px 0 4px;
+    }
+    #voter-form input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    #voter-form input:focus {
+      outline: none;
+      border-color: #ff4e50;
+    }
+    .cta {
+      font-size: 18px;
+      color: #222;
+      margin: 18px 0 6px;
+    }
+    .voted-msg {
+      font-size: 18px;
+      color: #138808;
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     /* ===== Toast Notification Styling ===== */
     #toast {
       position: fixed;
@@ -124,9 +168,35 @@
 <body>
   <!-- Main voting container -->
   <div class="container">
-    <h2>🗳️ Voting App</h2>
-    <!-- Dynamic party blocks will be injected here by vote.js -->
-    <div id="party-container"></div>
+    <h2>🗳️ Welcome to e-Voting Portal</h2>
+
+    {% if has_voted %}
+      <!-- Shown when this visitor has already voted -->
+      <p class="voted-msg">You have already voted. Thank you for taking part!</p>
+    {% else %}
+      <div id="voting-area">
+        <!-- Voter details: required before a vote can be cast -->
+        <p class="subtitle">Please add your name, age and locality</p>
+        <form id="voter-form" onsubmit="return false;" novalidate>
+          <label for="voter-name">Name</label>
+          <input type="text" id="voter-name" name="name" required
+                 minlength="2" maxlength="100" autocomplete="name">
+
+          <label for="voter-age">Age</label>
+          <input type="number" id="voter-age" name="age" required
+                 min="{{ min_age }}" max="{{ max_age }}" step="1">
+
+          <label for="voter-locality">Locality</label>
+          <input type="text" id="voter-locality" name="locality" required
+                 minlength="2" maxlength="100">
+        </form>
+
+        <p class="cta"><strong>Cast your vote for your future development</strong></p>
+
+        <!-- Dynamic party blocks will be injected here by vote.js -->
+        <div id="party-container"></div>
+      </div>
+    {% endif %}
   </div>
 
   <!-- Toast notification (appears after voting) -->
