@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError, ProgrammingError
 import redis
 import uuid
+import json
 from datetime import datetime
 import os
 
@@ -58,32 +59,55 @@ def index():
     # from static/parties.json, so the template needs no values from here.
     return render_template("index.html")
 
+# ===== Allowed Parties =====
+# The buttons on the page come from static/parties.json, so the same file
+# decides which party names /vote accepts. It is read on each vote so that
+# edits to the file take effect without restarting the app.
+PARTIES_FILE = os.path.join(app.static_folder, "parties.json")
+
+def allowed_parties():
+    with open(PARTIES_FILE, encoding="utf-8") as f:
+        return {p["name"] for p in json.load(f)}
+
 # ===== Voting Route =====
 @app.route("/vote", methods=["POST"])
 def vote():
+    party = request.form.get("party", "").strip()
+
+    # Reject missing or unknown party names with 400 (a client error)
     try:
-        party = request.form["party"]
-        user_id = session.get("user_id", str(uuid.uuid4()))
-        session["user_id"] = user_id
-        user_key = f"user:{user_id}:votes"
+        valid = allowed_parties()
+    except (OSError, ValueError, KeyError) as e:
+        app.logger.error(f"Cannot read {PARTIES_FILE}: {e}", exc_info=True)
+        return jsonify({"error": "Party list unavailable"}), 500
 
-        # Update Redis counters
-        r.incr(party)
-        r.incr(user_key)
+    if party not in valid:
+        app.logger.warning(f"Rejected vote for unknown party: {party!r}")
+        return jsonify({"error": "Unknown party"}), 400
 
-        # Save vote to Postgres
-        vote = Vote(user_id=user_id, party=party)
-        db.session.add(vote)
+    user_id = session.get("user_id") or str(uuid.uuid4())
+    session["user_id"] = user_id
+
+    # 1. Save the vote to Postgres first. This is the permanent record.
+    try:
+        new_vote = Vote(user_id=user_id, party=party)
+        db.session.add(new_vote)
         db.session.commit()
-
-        app.logger.info(f"Vote recorded | user={user_id} | party={party}")
-
-        # vote.js only checks that a JSON reply came back, so no counts are needed.
-        return jsonify({"status": "ok", "party": party})
-
     except Exception as e:
-        app.logger.error(f"Error recording vote: {e}", exc_info=True)
+        db.session.rollback()
+        app.logger.error(f"Error saving vote to database: {e}", exc_info=True)
         return jsonify({"error": "Failed to record vote"}), 500
+
+    # 2. Then update the Redis counters. The vote is already saved, so a
+    #    Redis failure is logged but does not fail the request.
+    try:
+        r.incr(party)
+        r.incr(f"user:{user_id}:votes")
+    except redis.RedisError as e:
+        app.logger.warning(f"Vote saved but Redis counter update failed: {e}")
+
+    app.logger.info(f"Vote recorded | user={user_id} | party={party}")
+    return jsonify({"status": "ok", "party": party})
 
 # ===== App Entry Point =====
 if __name__ == "__main__":

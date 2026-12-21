@@ -107,12 +107,22 @@ function castVote(party, button, detectedColor, fallbackColor) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: "party=" + encodeURIComponent(party)
   })
-    .then(response => response.json())
-    .then(data => {
-      showToast("Vote recorded!");
-      launchConfetti(color);
+    .then(response =>
+      // fetch() does not treat 4xx/5xx as failures, so check the status here
+      response.json().catch(() => ({})).then(data => ({ ok: response.ok, data }))
+    )
+    .then(({ ok, data }) => {
+      if (ok) {
+        showToast("Vote recorded!");
+        launchConfetti(color);
+      } else {
+        showToast(data.error || "Vote failed. Please try again.");
+      }
     })
-    .catch(error => console.error("Error recording vote:", error));
+    .catch(error => {
+      console.error("Error recording vote:", error);
+      showToast("Vote failed. Please check your connection.");
+    });
 }
 
 // ===== Toast Notification =====
