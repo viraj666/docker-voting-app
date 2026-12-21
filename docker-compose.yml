@@ -72,8 +72,6 @@ services:
   redis:
     image: redis:7   # Use official Redis 7 image
     container_name: voting-redis
-    ports:
-      - "6379:6379"   # Expose Redis for debugging (optional)
     healthcheck:
       # Check if Redis responds to PING
       test: ["CMD", "redis-cli", "ping"]

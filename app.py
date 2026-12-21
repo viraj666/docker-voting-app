@@ -39,6 +39,10 @@ class Vote(db.Model):
     party = db.Column(db.String(50), nullable=False)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
 
+# Create tables at startup (works under `flask run` as well as `python app.py`)
+with app.app_context():
+    db.create_all()
+
 # ===== Homepage Route =====
 @app.route("/", methods=["GET"])
 def index():
