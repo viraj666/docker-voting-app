@@ -6,7 +6,7 @@ services:
     build: .   # Build image from Dockerfile in current directory
     container_name: voting-app
     ports:
-      - "5000:5000"   # Map host port 5000 -> container port 5000
+      - "80:5000"   # Map host port 80 -> container port 5000
     depends_on:
       db:
         condition: service_healthy   # Wait until Postgres is healthy
@@ -37,7 +37,7 @@ services:
     build: .   # Uses same Dockerfile as voting app
     container_name: results-app
     ports:
-      - "5001:5000"   # Map host port 5001 -> container port 5000
+      - "8080:5000"   # Map host port 8080 -> container port 5000
     depends_on:
       db:
         condition: service_healthy   # Wait until Postgres is healthy
