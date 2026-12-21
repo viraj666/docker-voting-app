@@ -25,19 +25,21 @@
     .container {
       text-align: center;
       background: white; /* white card background */
-      padding: 30px 100px; /* inner spacing */
+      padding: 30px 40px; /* inner spacing */
       border-radius: 12px; /* rounded corners */
       box-shadow: 0 6px 15px rgba(0,0,0,0.2); /* subtle shadow */
       animation: fadeIn 0.8s ease-in-out; /* entry animation */
-      width: 60%; /* responsive width */
-      max-width: 300px; /* cap size on large screens */
+      width: 90%; /* responsive width */
+      max-width: 520px; /* wide enough for the heading on one line */
+      box-sizing: border-box;
       margin: auto;
     }
 
     /* ===== Heading Styling ===== */
     h2 {
       color: #333;
-      font-size: 28px;
+      font-size: clamp(15px, 4.2vw, 24px); /* shrinks on small screens */
+      white-space: nowrap; /* keep "Welcome to e-Voting Portal" on one line */
       margin-bottom: 20px;
       text-shadow: 1px 1px #ccc; /* subtle shadow for depth */
     }
