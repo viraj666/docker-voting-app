@@ -14,7 +14,7 @@ services:
         condition: service_healthy   # Wait until Redis is healthy
     environment:
       # Database connection string (service name 'db' instead of localhost)
-      - SQLALCHEMY_DATABASE_URI=postgresql://myuser:mypass@db:5432/votesdb
+      - SQLALCHEMY_DATABASE_URI=postgresql+psycopg2://myuser:mypass@db:5432/votesdb
       # Redis connection details (service name 'redis')
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -42,7 +42,7 @@ services:
       db:
         condition: service_healthy   # Wait until Postgres is healthy
     environment:
-      - SQLALCHEMY_DATABASE_URI=postgresql://myuser:mypass@db:5432/votesdb
+      - SQLALCHEMY_DATABASE_URI=postgresql+psycopg2://myuser:mypass@db:5432/votesdb
       - ADMIN_USER=admin
       - ADMIN_PASS=admin
       - FLASK_APP=results_app.py

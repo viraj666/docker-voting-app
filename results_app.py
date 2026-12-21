@@ -16,7 +16,7 @@ results_app = Flask(__name__)
 # - Fallback to default connection string pointing to Postgres service "db"
 results_app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
     "SQLALCHEMY_DATABASE_URI",
-    "postgresql://myuser:mypass@db:5432/votesdb"
+    "postgresql+psycopg2://myuser:mypass@db:5432/votesdb"
 )
 results_app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 

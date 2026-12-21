@@ -25,7 +25,7 @@ r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
 # Use environment variable from docker-compose.yml
 db_uri = os.getenv(
     "SQLALCHEMY_DATABASE_URI",
-    "postgresql://myuser:mypass@db:5432/votesdb"  # fallback to service name 'db'
+    "postgresql+psycopg2://myuser:mypass@db:5432/votesdb"  # fallback to service name 'db'
 )
 
 app.config['SQLALCHEMY_DATABASE_URI'] = db_uri
