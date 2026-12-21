@@ -1,5 +1,6 @@
 from flask import Flask, request, render_template, session, jsonify
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 import redis
 import uuid
 from datetime import datetime
@@ -41,7 +42,10 @@ class Vote(db.Model):
 
 # Create tables at startup (works under `flask run` as well as `python app.py`)
 with app.app_context():
-    db.create_all()
+    try:
+        db.create_all()
+    except (IntegrityError, ProgrammingError):
+        pass  # The results app created the table at the same moment; nothing to do
 
 # ===== Homepage Route =====
 @app.route("/", methods=["GET"])

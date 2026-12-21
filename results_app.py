@@ -1,6 +1,7 @@
 from flask import Flask, request, Response, render_template, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from datetime import datetime
 from functools import wraps
 import os
@@ -34,7 +35,10 @@ class Vote(db.Model):
 
 # Option A: Ensure tables are created at app startup
 with results_app.app_context():
-    db.create_all()   # This will create the "vote" table if it doesn't exist
+    try:
+        db.create_all()   # This will create the "vote" table if it doesn't exist
+    except (IntegrityError, ProgrammingError):
+        pass  # The voting app created the table at the same moment; nothing to do
 
 
 # ---------------- Password Protection ----------------
