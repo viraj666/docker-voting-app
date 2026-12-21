@@ -1,0 +1,120 @@
+DEPLOYING THE VOTING APP ON AWS EC2 (tested setup)
+===================================================
+
+Result: voting app on port 80, results app on port 8080. No local Docker needed.
+Region used: eu-west-2 (London). Branch: upgrade1.
+
+COST NOTE
+---------
+t3.micro is about $0.012/hour, plus about $0.005/hour for the public IPv4 address
+and under $1/month for the disk. TERMINATE the instance when you finish.
+(Stopping it still charges for the disk. Terminating removes everything.)
+
+
+STEP 1. LAUNCH THE INSTANCE (EC2 -> Launch instances)
+-----------------------------------------------------
+- Name:            Docker-voting
+- AMI:             Ubuntu Server (the tested instance ran Ubuntu 26.04 LTS)
+                   Login user is "ubuntu" (NOT ec2-user).
+                   Do NOT click the OS tiles again after choosing: it resets
+                   the security group and storage settings.
+- Instance type:   t3.micro (1 GiB RAM)
+- Key pair:        Proceed without a key pair (we connect with EC2 Instance Connect)
+- Network settings -> Edit:
+    Auto-assign public IP: Enable
+    Create security group, name: voting-app-sg
+    Inbound rules:
+      SSH         TCP 22     Anywhere (0.0.0.0/0)   needed for browser connect
+      HTTP        TCP 80     Anywhere (0.0.0.0/0)   voting app
+      Custom TCP  TCP 8080   Anywhere (0.0.0.0/0)   results app
+- Storage:         8 GiB gp3 is enough (16 GiB gives more room)
+- Click Launch instance. Wait for "Running" and "3/3 checks passed".
+
+Note: ports 5000/5001 are NOT used any more. A company network or proxy may block
+them, so the compose file publishes the apps on 80 and 8080 instead.
+
+
+STEP 2. CONNECT
+---------------
+EC2 -> select the instance -> Connect -> EC2 Instance Connect
+Username: ubuntu     (change it from the default ec2-user)
+Click Connect. A browser terminal opens.
+(If you get "Unable to verify the host key", click Yes.)
+
+
+STEP 3. ADD SWAP (the instance only has 1 GiB RAM)
+--------------------------------------------------
+sudo fallocate -l 1G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+free -m
+
+
+STEP 4. INSTALL DOCKER, COMPOSE AND GIT
+---------------------------------------
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2 git
+sudo systemctl enable --now docker
+sudo usermod -aG docker ubuntu
+
+Close the terminal tab and reconnect (as ubuntu) so the docker group applies.
+Check:
+docker compose version
+
+
+STEP 5. GET THE CODE AND START THE APP
+--------------------------------------
+git clone -b upgrade1 https://github.com/viraj666/docker-voting-app.git
+cd docker-voting-app
+docker compose up -d --build
+docker compose ps
+
+Expected: 4 containers running: voting-app, results-app, voting-db, voting-redis.
+voting-db and voting-redis show "healthy".
+Ports column: voting-app 0.0.0.0:80->5000, results-app 0.0.0.0:8080->5000.
+
+
+STEP 6. OPEN THE APPS (use http://, not https://)
+-------------------------------------------------
+Find the public IPv4 address in the EC2 console (it changes on every new instance).
+  Voting:  http://<public-ip>
+  Results: http://<public-ip>:8080/results      login: admin / admin
+Note: the results page is at /results. The root URL on 8080 shows "Not Found".
+There is no HTTPS (no certificate), so https:// URLs will not work.
+
+
+UPDATING AFTER CODE CHANGES
+---------------------------
+cd ~/docker-voting-app
+git pull origin upgrade1
+docker compose up -d --build
+
+
+TROUBLESHOOTING
+---------------
+- "Failed to connect to your instance" in Instance Connect:
+    Use username "ubuntu" (not ec2-user) and make sure port 22 is open.
+- Containers exit: docker compose logs web --tail 20
+                   docker compose logs results --tail 20
+- Browser shows "Gateway Timeout" from a company network:
+    Add the HTTP 80 / Custom TCP 8080 rules to voting-app-sg. A company
+    proxy may also block raw IP addresses; try a phone on mobile data.
+- ModuleNotFoundError: psycopg:
+    The database URL must be postgresql+psycopg2://... (already set in the repo).
+- After stopping and restarting the instance: the public IP changes, the swap file
+    is lost (sudo swapon /swapfile), and containers need: docker compose up -d
+
+
+BEFORE ANY REAL USE
+-------------------
+- Change admin/admin (ADMIN_USER / ADMIN_PASS in docker-compose.yml).
+- Replace app.secret_key ("your_secret_key") in app.py.
+- Change the database password (mypass) and turn off debug mode.
+- Restrict ports 80/8080 to your own IP if the app should not be public.
+
+
+CLEAN UP
+--------
+EC2 -> select the instance -> Instance state -> Terminate.
+Then check EC2 -> Volumes and Elastic IPs are empty.
