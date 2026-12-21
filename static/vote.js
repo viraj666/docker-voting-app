@@ -134,10 +134,50 @@ function showVotedMessage(text) {
   }
 }
 
+// ===== Two-step page: details first, then parties =====
+let confirmedVoter = null; // set when "Proceed" succeeds
+
+function showStep(step) {
+  const details = document.getElementById("step-details");
+  const voteStep = document.getElementById("step-vote");
+  if (!details || !voteStep) return;
+  details.hidden = step !== "details";
+  voteStep.hidden = step !== "vote";
+}
+
+function setupSteps() {
+  const form = document.getElementById("voter-form");
+  if (!form) return; // visitor has already voted
+
+  // "Proceed" (or pressing Enter in a field) checks the details first
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const voter = readVoterDetails();
+    if (!voter) return; // a message is already shown and the field focused
+    confirmedVoter = voter;
+    document.getElementById("voter-greeting").textContent =
+      `Voting as ${voter.name}, ${voter.age}, ${voter.locality}`;
+    showStep("vote");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // "Edit my details" goes back to step 1 with the fields still filled in
+  document.getElementById("back-btn").addEventListener("click", () => {
+    confirmedVoter = null;
+    showStep("details");
+    document.getElementById("voter-name").focus();
+  });
+}
+
 // ===== Handle Vote Submission =====
 function castVote(party, button, detectedColor, fallbackColor) {
-  const voter = readVoterDetails();
-  if (!voter) return; // form incomplete; message already shown
+  const voter = confirmedVoter;
+  if (!voter) {
+    // Should not happen (buttons are hidden until Proceed), but be safe
+    showStep("details");
+    showToast("Please enter your details and press Proceed.");
+    return;
+  }
 
   if (!confirm(`Cast your vote for ${party}? You can vote only once.`)) return;
 
@@ -208,4 +248,7 @@ function launchConfetti(color) {
 }
 
 // ===== Initialize on Page Load =====
-window.addEventListener("DOMContentLoaded", loadParties);
+window.addEventListener("DOMContentLoaded", () => {
+  setupSteps();
+  loadParties();
+});

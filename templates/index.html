@@ -130,6 +130,31 @@
       color: #138808;
       font-weight: 600;
     }
+    #proceed-btn {
+      display: block;
+      width: 100%;
+      margin: 18px 0 0;
+      background-color: #ff4e50;
+      font-weight: 600;
+    }
+    #back-btn {
+      margin: 10px 0 0;
+      background: none;
+      color: #555;
+      font-size: 14px;
+      text-decoration: underline;
+    }
+    #back-btn:hover {
+      transform: none;
+      color: #222;
+    }
+    .voter-greeting {
+      color: #555;
+      margin: 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
     button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
@@ -175,26 +200,36 @@
       <p class="voted-msg">You have already voted. Thank you for taking part!</p>
     {% else %}
       <div id="voting-area">
-        <!-- Voter details: required before a vote can be cast -->
-        <p class="subtitle">Please add your name, age and locality</p>
-        <form id="voter-form" onsubmit="return false;" novalidate>
-          <label for="voter-name">Name</label>
-          <input type="text" id="voter-name" name="name" required
-                 minlength="2" maxlength="100" autocomplete="name">
+        <!-- Step 1: voter details. "Proceed" checks them and opens step 2. -->
+        <div id="step-details">
+          <p class="subtitle">Please add your name, age and locality</p>
+          <form id="voter-form" novalidate>
+            <label for="voter-name">Name</label>
+            <input type="text" id="voter-name" name="name" required
+                   minlength="2" maxlength="100" autocomplete="name">
 
-          <label for="voter-age">Age</label>
-          <input type="number" id="voter-age" name="age" required
-                 min="{{ min_age }}" max="{{ max_age }}" step="1">
+            <label for="voter-age">Age</label>
+            <input type="number" id="voter-age" name="age" required
+                   min="{{ min_age }}" max="{{ max_age }}" step="1">
 
-          <label for="voter-locality">Locality</label>
-          <input type="text" id="voter-locality" name="locality" required
-                 minlength="2" maxlength="100">
-        </form>
+            <label for="voter-locality">Locality</label>
+            <input type="text" id="voter-locality" name="locality" required
+                   minlength="2" maxlength="100">
 
-        <p class="cta"><strong>Cast your vote for your future development</strong></p>
+            <button type="submit" id="proceed-btn">Proceed</button>
+          </form>
+        </div>
 
-        <!-- Dynamic party blocks will be injected here by vote.js -->
-        <div id="party-container"></div>
+        <!-- Step 2: party list. Hidden until the details are valid. -->
+        <div id="step-vote" hidden>
+          <p class="voter-greeting" id="voter-greeting"></p>
+          <p class="cta"><strong>Cast your vote for your future development</strong></p>
+
+          <!-- Dynamic party blocks will be injected here by vote.js -->
+          <div id="party-container"></div>
+
+          <button type="button" id="back-btn">&larr; Edit my details</button>
+        </div>
       </div>
     {% endif %}
   </div>
