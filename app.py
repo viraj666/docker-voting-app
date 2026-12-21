@@ -54,22 +54,9 @@ def index():
         session["user_id"] = str(uuid.uuid4())
         app.logger.info(f"New user session created: {session['user_id']}")
 
-    user_key = f"user:{session['user_id']}:votes"
-
-    bjp = int(r.get("BJP") or 0)
-    congress = int(r.get("Congress") or 0)
-    shiv = int(r.get("ShivSena") or 0)
-    cpi = int(r.get("CPI_CPM") or 0)
-    user_votes = int(r.get(user_key) or 0)
-
-    app.logger.debug(
-        f"Homepage loaded | user={session['user_id']} | votes={user_votes}"
-    )
-
-    return render_template("index.html",
-                           bjp=bjp, congress=congress,
-                           shiv=shiv, cpi=cpi,
-                           user_votes=user_votes)
+    # The party list and buttons are built in the browser by static/vote.js
+    # from static/parties.json, so the template needs no values from here.
+    return render_template("index.html")
 
 # ===== Voting Route =====
 @app.route("/vote", methods=["POST"])
@@ -91,13 +78,8 @@ def vote():
 
         app.logger.info(f"Vote recorded | user={user_id} | party={party}")
 
-        return jsonify({
-            "bjp": int(r.get("BJP") or 0),
-            "congress": int(r.get("Congress") or 0),
-            "shiv": int(r.get("ShivSena") or 0),
-            "cpi": int(r.get("CPI_CPM") or 0),
-            "user_votes": int(r.get(user_key) or 0)
-        })
+        # vote.js only checks that a JSON reply came back, so no counts are needed.
+        return jsonify({"status": "ok", "party": party})
 
     except Exception as e:
         app.logger.error(f"Error recording vote: {e}", exc_info=True)
